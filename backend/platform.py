@@ -10,9 +10,10 @@ import time
 import uuid
 from collections import defaultdict, deque
 from http.cookies import SimpleCookie
+from datetime import datetime, timedelta
 from .store import Problem, text, now
 from .retrieval import extract, retrieve, words
-from .ai import generate_answer, ModelUnavailable
+from .ai import ai_provider, generate_answer, ModelUnavailable
 
 QUIZ=[
     {"id":"ai1","topic":"AI","question":"Which type of learning uses labeled training data?","choices":["Unsupervised","Supervised","Reinforcement","Clustering"],"correct":1,"explanation":"Supervised learning optimizes predictions against known target labels."},
@@ -162,13 +163,16 @@ class Platform:
         sources=retrieve(question,docs,prior)
         instructions={"explain":"Explain clearly, give an example and state uncertainty.","steps":"Explain step by step, then check the result.","quiz":"Create a short practice question with an answer and explanation."}[mode]
         context="\n".join(f"[{i+1}] {s['excerpt'][:450]}" for i,s in enumerate(sources))[:1400]
-        enabled=os.getenv("DOUBT_AI","0")=="1"
+        provider=ai_provider()
+        enabled=provider != "reference" and not (provider == "groq" and sources)
         if enabled:
             try:
                 from .ai import tutor_model
                 answer=tutor_model(question,instructions,prior,context)
-                label="Local generated answer"
+                label="Groq AI (current question only)" if provider == "groq" else "Local generated answer"
             except ModelUnavailable:
+                if provider == "groq":
+                    raise Problem(503,"Cloud AI is busy or unavailable. Please try again later.") from None
                 enabled=False
         if not enabled:
             if sources:
@@ -182,12 +186,13 @@ class Platform:
                     if not answer:raise ModelUnavailable("No reference")
                     label="Built-in reference"
                 except ModelUnavailable:
-                    answer="I couldn't find a relevant reference. Upload a text/PDF note or enable the local AI model for generated explanations. You can also ask the community."
+                    answer="I couldn't find a relevant reference. Upload a text/PDF note or contact the administrator about AI generation. You can also ask the community."
                     label="No reference available"
         with self.lock,self.store.connect() as c:
             self.own_thread(c,a,tid)
-            for role,content,src in [("user",question,[]),("assistant",answer,sources)]:
-                c.execute("INSERT INTO messages(id,thread_id,role,content,sources,created_at,label) VALUES(?,?,?,?,?,?,?)",(str(uuid.uuid4()),tid,role,content,json.dumps(src),now(),label if role=="assistant" else ""))
+            stamp=datetime.fromisoformat(now())
+            for offset,(role,content,src) in enumerate([("user",question,[]),("assistant",answer,sources)]):
+                c.execute("INSERT INTO messages(id,thread_id,role,content,sources,created_at,label) VALUES(?,?,?,?,?,?,?)",(str(uuid.uuid4()),tid,role,content,json.dumps(src),(stamp+timedelta(microseconds=offset)).isoformat(),label if role=="assistant" else ""))
         self.log_event(a,"tutor:"+tid,"Tutor session",5)
         terms=[w for w in words(question) if w not in ("more","example","steps","again","summarize")]
         if not terms:terms=[w for w in words(prior) if w not in ("more","example","steps","again")]

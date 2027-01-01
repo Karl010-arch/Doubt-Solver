@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .ai import ModelUnavailable, generate_answer, similar_question
+from .ai import ModelUnavailable, ai_provider, generate_answer, similar_question
 
 
 class Problem(Exception):
@@ -198,5 +198,5 @@ class Store:
             return self.question_dict(c,self.require(c,"doubts",qid),voter)
 
     def health(self):
-        import os
-        return {"status":"ok","ai_enabled":os.getenv("DOUBT_AI","0") != "0"}
+        provider = ai_provider()
+        return {"status":"ok","ai_enabled":provider != "reference","ai_provider":provider}

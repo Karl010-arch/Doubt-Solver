@@ -106,3 +106,29 @@ Tests cover duplicates, persistence, voting and answer acceptance, account regis
 - moderate.py: administrator report review.
 - tests/: offline unit and HTTP integration tests.
 
+
+
+## Groq Cloud AI (Render or any HTTPS host)
+
+Create a key in https://console.groq.com/keys. Set these environment variables in the
+hosting dashboard (never commit the key, put it in browser code, or share it publicly):
+
+- `DOUBT_AI_PROVIDER=groq`
+- `GROQ_API_KEY`: your secret Groq API key
+- `GROQ_MODEL=openai/gpt-oss-20b` (optional; default)
+- `DOUBT_AI=0` (keeps heavyweight local models disabled)
+- `GROQ_MAX_PER_MINUTE=10` and `GROQ_MAX_PER_DAY=200` (optional defaults)
+
+Redeploy, then check /health for ai_provider=groq and ai_enabled=true. Sign in and
+test an unfamiliar public question; the result should say Groq AI. Built-in references
+and previously saved answers continue to work. The cloud adapter uses Python's
+standard library; no additional inference dependencies are required.
+
+The server sends public question text, subject, and details to Groq on AI generation.
+For the tutor, only the current question is sent; relevant private notes are retrieved
+locally instead, and previous private messages are not sent. Teach users not to share
+personal information. Quotas and account-level charges depend on your Groq plan;
+use a free account for a demo and verify its limits. Application limits are process-local,
+reset on restart, and do not replace provider-side billing/usage controls. Keep one
+worker and use durable/shared quotas before scaling. Provider errors are handled without
+exposing keys or upstream response bodies.
