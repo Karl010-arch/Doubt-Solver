@@ -1,0 +1,5 @@
+-r requirements.txt
+sentence-transformers>=3.3,<6
+transformers>=4.45,<5
+sentencepiece>=0.2,<1
+torch>=2.2

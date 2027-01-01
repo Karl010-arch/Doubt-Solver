@@ -1,223 +1,99 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-  <title>Anonymous Doubt Solver</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
-    .container { max-width: 900px; margin: 0 auto; }
-    .header { text-align: center; color: white; margin-bottom: 40px; }
-    .header h1 { font-size: 2.5em; margin-bottom: 10px; }
-    .form-section { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); margin-bottom: 30px; }
-    .form-group { margin-bottom: 15px; }
-    .form-group label { display: block; margin-bottom: 5px; font-weight: 600; color: #333; }
-    .form-group input { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 5px; font-size: 1em; transition: border-color 0.3s; }
-    .form-group input:focus { outline: none; border-color: #667eea; }
-    .btn { padding: 12px 24px; border: none; border-radius: 5px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
-    .btn-primary { background: #667eea; color: white; width: 100%; font-size: 1.1em; }
-    .btn-primary:hover { background: #5568d3; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); }
-    .btn-small { padding: 8px 16px; font-size: 0.9em; margin-left: 10px; }
-    .btn-ai { background: #4CAF50; color: white; }
-    .btn-ai:hover { background: #45a049; }
-    .btn-answer { background: #2196F3; color: white; }
-    .btn-answer:hover { background: #0b7dda; }
-    .doubts-section { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
-    .doubts-section h2 { margin-bottom: 20px; color: #333; }
-    .doubt-item { background: #f9f9f9; padding: 20px; margin-bottom: 15px; border-left: 4px solid #667eea; border-radius: 5px; transition: all 0.3s; }
-    .doubt-item:hover { box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
-    .doubt-question { font-weight: 600; font-size: 1.1em; color: #333; margin-bottom: 8px; }
-    .doubt-subject { display: inline-block; background: #667eea; color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; margin-bottom: 10px; }
-    .doubt-actions { margin-top: 12px; }
-    .answer-section { margin-top: 20px; background: #f0f7ff; padding: 15px; border-radius: 5px; }
-    .answer-item { background: white; padding: 12px; margin-top: 10px; border-left: 3px solid #2196F3; border-radius: 3px; }
-    .answer-content { margin: 5px 0; color: #555; }
-    .ai-answer { border-left-color: #4CAF50; }
-    .user-answer { border-left-color: #FF9800; }
-    .empty-state { text-align: center; color: #999; padding: 40px; }
-    .success-msg { background: #d4edda; color: #155724; padding: 12px; border-radius: 5px; margin-bottom: 15px; display: none; }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>DoubtSpace Nexus — Student Q&A</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/nexus.css">
+  <script defer src="/static/app.js"></script>
+  <script defer src="/static/nexus.js"></script>
 </head>
 <body>
-
-<div class="container">
-  <div class="header">
-    <h1>❓ Anonymous Doubt Solver</h1>
-    <p>Ask anything anonymously, get AI-powered answers</p>
-  </div>
-
-  <div class="form-section">
-    <h2>Ask Your Doubt</h2>
-    <div class="success-msg" id="successMsg">✓ Doubt submitted successfully!</div>
-    <div class="form-group">
-      <label for="question">Your Question</label>
-      <input id="question" type="text" placeholder="What would you like to know?">
-    </div>
-    <div class="form-group">
-      <label for="subject">Subject</label>
-      <input id="subject" type="text" placeholder="e.g., Mathematics, Science, General...">
-    </div>
-    <button class="btn btn-primary" onclick="askDoubt()">Submit Doubt</button>
-  </div>
-
-  <div class="doubts-section">
-    <h2>📚 All Doubts</h2>
-    <div id="doubts" class="empty-state">No doubts yet. Be the first to ask!</div>
-  </div>
-</div>
-
-<script>
-const API = window.location.origin;
-
-async function askDoubt() {
-  const question = document.getElementById("question").value.trim();
-  const subject = document.getElementById("subject").value.trim();
-  
-  if (!question || !subject) {
-    alert("Please fill in all fields");
-    return;
-  }
-
-  try {
-    const res = await fetch(API + "/doubts", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({question, subject})
-    });
-    
-    if (res.ok) {
-      document.getElementById("question").value = "";
-      document.getElementById("subject").value = "";
-      const msg = document.getElementById("successMsg");
-      msg.style.display = "block";
-      setTimeout(() => msg.style.display = "none", 3000);
-      loadDoubts();
-    }
-  } catch (e) {
-    alert("Error submitting doubt: " + e.message);
-  }
-}
-
-async function loadDoubts() {
-  try {
-    const res = await fetch(API + "/doubts");
-    const doubts = await res.json();
-
-    const ul = document.getElementById("doubts");
-    
-    if (doubts.length === 0) {
-      ul.innerHTML = '<div class="empty-state">No doubts yet. Be the first to ask!</div>';
-      return;
-    }
-
-    ul.innerHTML = "";
-    doubts.forEach(d => {
-      const div = document.createElement("div");
-      div.className = "doubt-item";
-      div.innerHTML = `
-        <div class="doubt-question">${d.question}</div>
-        <span class="doubt-subject">${d.subject}</span>
-        <div class="doubt-actions">
-          <button class="btn btn-small btn-ai" onclick="getAI('${d.id}')">🤖 Get AI Answer</button>
-          <button class="btn btn-small btn-answer" onclick="showAnswers('${d.id}')">💬 View Answers</button>
-        </div>
-        <div class="answer-section" id="answers-${d.id}" style="display:none;"></div>
-      `;
-      ul.appendChild(div);
-    });
-  } catch (e) {
-    console.error("Error loading doubts:", e);
-  }
-}
-
-async function getAI(id) {
-  try {
-    console.log("Calling AI for doubt:", id);
-    const res = await fetch(API + "/auto-answer/" + id, {method: "POST"});
-    if (res.ok) {
-      const result = await res.json();
-      console.log("AI answer created:", result);
-      alert("✓ AI has provided an answer!");
-      // Wait a moment then show answers
-      await new Promise(r => setTimeout(r, 800));
-      console.log("Now calling showAnswers");
-      await showAnswers(id);
-      console.log("showAnswers completed");
-    } else {
-      console.error("Failed to get AI answer:", res.status);
-      alert("Error generating AI answer");
-    }
-  } catch (e) {
-    console.error("Error:", e);
-    alert("Error: " + e.message);
-  }
-}
-
-async function showAnswers(id) {
-  try {
-    console.log("=== showAnswers START for id:", id);
-    
-    const container = document.getElementById("answers-" + id);
-    console.log("Container found:", !!container, "Element:", container);
-    
-    if (!container) {
-      console.error("CONTAINER NOT FOUND with id: answers-" + id);
-      // List all elements with answer-section
-      const allSections = document.querySelectorAll(".answer-section");
-      console.log("Found " + allSections.length + " answer-sections total");
-      allSections.forEach((sec, idx) => console.log("  " + idx + ":", sec.id));
-      return;
-    }
-    
-    console.log("Fetching answers from API...");
-    const res = await fetch(API + "/answers/" + id);
-    
-    if (!res.ok) {
-      console.error("API error:", res.status, res.statusText);
-      return;
-    }
-    
-    const answers = await res.json();
-    console.log("Answers from API:", answers);
-    
-    // Check current state
-    const isVisible = container.style.display !== "none" && container.style.display !== "";
-    console.log("Container currently visible:", isVisible);
-    
-    // Force show
-    if (!answers || answers.length === 0) {
-      console.log("No answers, showing empty state");
-      container.innerHTML = "<p style='color:#999; padding: 10px;'>No answers yet.</p>";
-    } else {
-      console.log("Rendering " + answers.length + " answers");
-      let html = "";
-      answers.forEach((a, idx) => {
-        console.log("Answer " + idx + ":", a.is_ai ? "AI" : "User", a.content.substring(0, 50));
-        html += `
-          <div class="answer-item ${a.is_ai ? 'ai-answer' : 'user-answer'}">
-            <strong>${a.is_ai ? '🤖 AI Answer' : '👤 User Answer'}</strong>
-            <div class="answer-content" style="white-space: pre-wrap;">${a.content}</div>
-            <small>👍 ${a.votes || 0} votes</small>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/" aria-label="DoubtSpace home"><span class="brand-mark">?</span><span>Doubt<span class="brand-em">Space</span><small>NEXUS / LEARNING</small></span></a>
+      <button class="primary ask-side" data-ask><span class="plus">+</span> Ask a question</button>
+      <nav aria-label="Main navigation">
+        <span class="nav-label">WORKSPACE</span>
+        <button class="nav active" data-view="all"><span class="nav-icon">⌂</span> All questions <span class="nav-count" id="nav-all"></span></button>
+        <button class="nav" data-view="unanswered"><span class="nav-icon">◉</span> Unanswered <span class="nav-count" id="nav-unanswered"></span></button>
+        <button class="nav" data-view="solved"><span class="nav-icon">✓</span> Solved <span class="nav-count" id="nav-solved"></span></button>
+        <button class="nav" data-view="saved"><span class="nav-icon">☆</span> Saved <span class="nav-count" id="nav-saved"></span></button>
+      </nav>
+      <nav aria-label="Learning tools" class="learning-nav">
+      <span class="nav-label">LEARNING STUDIO</span>
+      <button class="nav" data-learning="tutor"><span class="nav-icon">✦</span> AI tutor</button>
+      <button class="nav" data-learning="library"><span class="nav-icon">▤</span> My materials</button>
+      <button class="nav" data-learning="quiz"><span class="nav-icon">?</span> Practice quiz</button>
+      <button class="nav" data-learning="progress"><span class="nav-icon">↗</span> My progress</button>
+      <button class="nav" data-learning="leaderboard"><span class="nav-icon">♜</span> Leaderboard</button>
+    </nav>
+    <nav aria-label="Subjects" class="subject-nav">
+        <span class="nav-label">SUBJECTS</span>
+        <div id="subject-nav"></div>
+      </nav>
+      <div class="side-bottom">
+        <div class="privacy"><span class="anonymous-icon">◇</span><div><strong>Anonymous mode</strong><small>Community questions stay anonymous</small></div></div>
+        <button class="theme-button" id="theme" aria-label="Toggle color theme"><span>◐</span> <span id="theme-label">Dark mode</span></button>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menu" aria-label="Open navigation">☰</button>
+        <div class="searchbox"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search questions, tags, subjects..." aria-label="Search questions"><kbd>/</kbd></div>
+        <div class="top-actions"><span class="server-status" id="server-status"><i></i> Connecting</span><button class="secondary account-button" id="account-button">Sign in</button><button class="primary top-ask" data-ask>+ Ask question</button></div>
+      </header>
+      <main class="dashboard" id="dashboard">
+        <section class="main-column">
+          <div class="hero">
+            <div class="hero-content"><h1>Ask and solve doubts.</h1><p>Ask anonymously, explore student answers, and get help from your local AI assistant.</p><button class="hero-button" data-ask>Ask your question <span>↗</span></button></div>
+            <div class="hero-art" aria-hidden="true"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="art-card art-one">?</span><span class="art-card art-two">✓</span><span class="art-card art-three">✦</span><span class="art-dot"></span></div>
           </div>
-        `;
-      });
-      container.innerHTML = html;
-    }
-    
-    // Always show it
-    container.style.display = "block";
-    console.log("Container display set to block");
-    console.log("=== showAnswers END");
-    
-  } catch (e) {
-    console.error("ERROR in showAnswers:", e);
-    alert("Error: " + e.message);
-  }
-}
-
-loadDoubts(); // Load doubts on page load
-// Don't use auto-refresh as it resets the answer display state
-// Users can manually refresh if needed
-</script>
-
+          <div class="metrics" id="metrics">
+            <div class="metric"><div class="metric-icon violet">▤</div><div><span>Total questions</span><strong id="stat-questions">—</strong></div></div>
+            <div class="metric"><div class="metric-icon green">✓</div><div><span>Resolved</span><strong id="stat-solved">—</strong></div></div>
+            <div class="metric"><div class="metric-icon amber">◷</div><div><span>Need answers</span><strong id="stat-unanswered">—</strong></div></div>
+          </div>
+          <section class="feed">
+            <div class="feed-heading"><div><h2 id="feed-title">All questions</h2><p id="feed-count">Loading questions...</p></div><label class="sort-label">Sort by <select id="sort"><option value="new">Newest</option><option value="popular">Most voted</option><option value="replies">Most answers</option></select></label></div>
+            <div class="tabs" id="tabs"><button class="tab active" data-view="all">All questions</button><button class="tab" data-view="unanswered">Unanswered</button><button class="tab" data-view="solved">Solved</button><button class="tab" data-view="saved">Saved</button></div>
+            <div id="questions" class="question-list" aria-live="polite"><div class="skeleton"></div><div class="skeleton"></div></div>
+          </section>
+        </section>
+        <aside class="right-column">
+          <div class="panel ai-panel"><span class="ai-symbol">✦</span><div class="panel-title"><h3>AI study companion</h3><span class="small-status" id="ai-status">Checking</span></div><p id="ai-description">Get a helpful explanation when you need a starting point. Community answers are always available.</p><button class="secondary full" id="ai-try">Ask AI a doubt <span>↗</span></button></div>
+          <div class="panel"><h3>Popular topics</h3><p class="panel-subtitle">Explore active subjects</p><div class="topic-list" id="topics"></div></div>
+          <div class="panel guidelines"><h3>Make your doubt count</h3><ul><li><span>✓</span> Use a clear question title.</li><li><span>✓</span> Add what you've already tried.</li><li><span>✓</span> Accept a helpful answer when solved.</li></ul><p>AI answers can be incorrect. Check important facts independently.</p></div>
+          <div class="sidebar-foot">DoubtSpace Nexus · Learning workspace</div>
+        </aside>
+      </main>
+      <main id="learning" class="learning-shell" hidden></main>
+    </div>
+  </div>
+  <dialog id="composer" aria-labelledby="composer-title">
+    <form id="ask-form">
+      <div class="dialog-head"><div><h2 id="composer-title">Ask a question</h2><p>Your name stays private.</p></div><button type="button" class="icon-button" id="close-composer" aria-label="Close">×</button></div>
+      <label for="question">Question title <span>*</span></label><input id="question" maxlength="1200" required placeholder="What do you want to understand?">
+      <label for="subject">Subject <span>*</span></label><input id="subject" maxlength="100" required list="subject-options" placeholder="Select or add a subject"><datalist id="subject-options"></datalist>
+      <label for="details">Details</label><textarea id="details" rows="5" maxlength="5000" placeholder="Describe the problem, what you tried, or share relevant context."></textarea>
+      <label for="tags">Tags <small>(optional, comma-separated)</small></label><input id="tags" placeholder="e.g. algorithms, python, exam" maxlength="160">
+      <div id="duplicate-box" class="duplicate-box" hidden><strong>A similar question already exists</strong><p id="duplicate-title"></p><div><button type="button" class="secondary" id="view-duplicate">View existing</button><button type="button" class="secondary" id="post-anyway">Post anyway</button></div></div>
+      <div id="form-error" class="form-error" role="alert" hidden></div>
+      <div class="dialog-footer"><button type="button" class="secondary" id="cancel-composer">Cancel</button><button type="submit" class="primary" id="post-question">Post question</button></div>
+    </form>
+  </dialog>
+  <dialog id="auth-dialog" aria-labelledby="auth-title">
+    <form id="auth-form" class="auth-form">
+      <div class="dialog-head"><div><h2 id="auth-title">Welcome back</h2><p id="auth-subtitle">Sign in to access your private learning workspace.</p></div><button type="button" class="icon-button" id="auth-close" aria-label="Close">×</button></div>
+      <label id="name-label" for="auth-name" hidden>Display name</label><input id="auth-name" maxlength="40" placeholder="Study nickname" autocomplete="nickname" hidden>
+      <label for="auth-email">Email</label><input type="email" id="auth-email" required maxlength="254" autocomplete="email" placeholder="student@example.com">
+      <label for="auth-password">Password</label><input type="password" id="auth-password" required maxlength="128" autocomplete="current-password" placeholder="At least 10 characters for new accounts">
+      <p id="auth-error" class="form-error" hidden></p>
+      <button class="primary" id="auth-submit" type="submit">Sign in</button><button class="secondary" id="auth-switch" type="button">Create an account</button>
+    </form>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
